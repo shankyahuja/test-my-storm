@@ -126,16 +126,40 @@ public class PropertyScanner {
     }
     
     private double parsePrice(String priceStr) {
-        Pattern pattern = Pattern.compile("([\\d.,]+)");
-        Matcher matcher = pattern.matcher(priceStr.replace(".", "").replace(",", "."));
-        if (matcher.find()) {
-            try {
-                return Double.parseDouble(matcher.group(1));
-            } catch (NumberFormatException e) {
-                return 0.0;
+        // German number format: 1.234.567,89
+        // We need to remove thousand separators (.) and convert decimal comma (,) to dot (.)
+        try {
+            // Remove currency symbols and whitespace
+            String cleaned = priceStr.replaceAll("[€$£\\s]", "");
+            
+            // Check if it contains a comma (German decimal separator)
+            if (cleaned.contains(",")) {
+                // Remove dots (thousand separators) and replace comma with dot
+                cleaned = cleaned.replace(".", "").replace(",", ".");
             }
+            // If no comma, dots might be thousand separators or decimals
+            // Assume dots are thousand separators if there are multiple or if before 3 digits
+            else if (cleaned.contains(".")) {
+                long dotCount = cleaned.chars().filter(ch -> ch == '.').count();
+                if (dotCount > 1) {
+                    // Multiple dots = thousand separators
+                    cleaned = cleaned.replace(".", "");
+                } else {
+                    // Single dot - check position
+                    int dotPos = cleaned.indexOf('.');
+                    int digitsAfterDot = cleaned.length() - dotPos - 1;
+                    if (digitsAfterDot == 3) {
+                        // Likely a thousand separator (e.g., 450.000)
+                        cleaned = cleaned.replace(".", "");
+                    }
+                    // If 1-2 digits after dot, keep it as decimal point
+                }
+            }
+            
+            return Double.parseDouble(cleaned);
+        } catch (NumberFormatException e) {
+            return 0.0;
         }
-        return 0.0;
     }
     
     private double parseLivingSpace(String spaceStr) {
@@ -152,11 +176,14 @@ public class PropertyScanner {
     }
     
     private int parseRooms(String roomsStr) {
-        Pattern pattern = Pattern.compile("([\\d]+)");
+        // Match decimal rooms (e.g., 2.5 or 2,5 rooms)
+        Pattern pattern = Pattern.compile("([\\d]+[.,]?[\\d]*)");
         Matcher matcher = pattern.matcher(roomsStr);
         if (matcher.find()) {
             try {
-                return Integer.parseInt(matcher.group(1));
+                String roomStr = matcher.group(1).replace(",", ".");
+                // Round up decimal rooms to nearest integer
+                return (int) Math.ceil(Double.parseDouble(roomStr));
             } catch (NumberFormatException e) {
                 return 0;
             }

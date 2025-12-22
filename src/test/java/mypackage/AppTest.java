@@ -205,5 +205,27 @@ public class AppTest extends TestCase
         
         assertEquals("Should return no matching properties", 0, filtered.size());
     }
+    
+    /**
+     * Test PropertyFilter with zero max price (edge case)
+     */
+    public void testPropertyFilterZeroMaxPrice()
+    {
+        PropertyFilter filter = new PropertyFilter();
+        PropertyPreferences prefs = new PropertyPreferences(
+            0.0,       // Zero max price
+            50.0,
+            1,
+            "Berlin"
+        );
+        
+        List<Property> properties = new ArrayList<>();
+        properties.add(new Property("Property 1", "Berlin", 350000.0, 80.0, 3, "url1"));
+        
+        List<Property> filtered = filter.getTopProperties(properties, prefs, 5);
+        
+        // Should handle zero max price gracefully (no matches expected since price > 0)
+        assertEquals("Should return no matching properties", 0, filtered.size());
+    }
 }
 

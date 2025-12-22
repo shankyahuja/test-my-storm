@@ -10,6 +10,14 @@ import java.util.List;
  */
 public class PropertyFilter {
     
+    // Scoring constants
+    private static final double MAX_PRICE_SCORE = 40.0;
+    private static final double MAX_SPACE_SCORE = 30.0;
+    private static final double SPACE_SCORE_DIVISOR = 10.0;
+    private static final double MAX_ROOMS_SCORE = 15.0;
+    private static final double ROOMS_SCORE_MULTIPLIER = 5.0;
+    private static final double PREFERRED_AREA_BONUS = 15.0;
+    
     /**
      * Filters and ranks properties based on preferences
      * @param properties List of properties to filter
@@ -74,25 +82,27 @@ public class PropertyFilter {
         
         // Price score (lower price is better, within budget)
         // Properties closer to budget ceiling get lower score
-        double priceRatio = property.getPrice() / preferences.getMaxPrice();
-        double priceScore = (1.0 - priceRatio) * 40.0; // Max 40 points
-        score += priceScore;
+        if (preferences.getMaxPrice() > 0) {
+            double priceRatio = property.getPrice() / preferences.getMaxPrice();
+            double priceScore = (1.0 - priceRatio) * MAX_PRICE_SCORE;
+            score += priceScore;
+        }
         
         // Living space score (more space is better)
         double spaceExcess = property.getLivingSpace() - preferences.getMinLivingSpace();
-        double spaceScore = Math.min(spaceExcess / 10.0, 30.0); // Max 30 points
+        double spaceScore = Math.min(spaceExcess / SPACE_SCORE_DIVISOR, MAX_SPACE_SCORE);
         score += spaceScore;
         
         // Rooms score (more rooms is better)
         int roomsExcess = property.getRooms() - preferences.getMinRooms();
-        double roomsScore = Math.min(roomsExcess * 5.0, 15.0); // Max 15 points
+        double roomsScore = Math.min(roomsExcess * ROOMS_SCORE_MULTIPLIER, MAX_ROOMS_SCORE);
         score += roomsScore;
         
         // Area preference score
         String preferredArea = preferences.getPreferredArea().toLowerCase();
         String propertyAddress = property.getAddress().toLowerCase();
         if (propertyAddress.contains(preferredArea)) {
-            score += 15.0; // Bonus 15 points for preferred area
+            score += PREFERRED_AREA_BONUS;
         }
         
         return score;
